@@ -4,6 +4,18 @@ import math
 WIDTH, HEIGHT = 1920, 1080
 SIZE = 60
 RADIUS = 4
+COLOR_RED = (200, 50, 50)
+COLOR_BLUE = (80, 120, 255)
+COLOR_GREEN = (60, 200, 80)
+COLOR_YELLOW = (230, 220, 70)
+COLOR_BACKGROUND = (20, 20, 30)
+COLOR_WHITE = (240, 240, 255)
+COLOR_GRAY = (180, 180, 180)
+COLOR_DARK_GRAY = (77, 72, 71)
+COLOR_MENU = (32, 35, 57)
+COLOR_BROWN = (94, 48, 35)
+COLOR_MENU_HOVER = (50, 55, 80)
+COLOR_TEST = (10, 10, 20)
 
 class Point:
     def __init__(self, q, r, category="normal", pion=None):
@@ -20,6 +32,12 @@ class Game:
 
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         self.clock = pygame.time.Clock()
+
+        self.background = pygame.image.load("assets/background2.jpeg")
+        self.background = pygame.transform.scale(self.background, (1920, 1080))
+        self.board_background = pygame.image.load("assets/circle.png").convert_alpha()
+        self.board_background = pygame.transform.scale(self.board_background, (1000, 1000))
+
 
         self.center_x = WIDTH // 2
         self.center_y = HEIGHT // 2
@@ -155,7 +173,7 @@ class Game:
 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.leave_button.collidepoint(event.pos):
-                    return False
+                    return "menu"
                 if self.phase == "placement":
                     self.place_pion()
 
@@ -309,65 +327,89 @@ class Game:
             pygame.draw.circle(self.screen, color, (px, py), size)
 
             if p == self.hovered:
-                pygame.draw.circle(self.screen, (255, 255, 255), (px, py), size)
+                pygame.draw.circle(self.screen, COLOR_WHITE, (px, py), size)
 
     def draw_button(self, rect, text):
         mouse = pygame.mouse.get_pos()
-        self.WHITE = (255, 255, 255)
-        self.GRAY = (180, 180, 180)
-        self.DARK_GRAY = (77, 72, 71)
-        self.font_button = pygame.font.SysFont("arial", 30)
+        self.font_button = pygame.font.SysFont("Verdana", 30)
 
-        color = self.DARK_GRAY
+        color = COLOR_MENU
         if rect.collidepoint(mouse):
-            color = self.GRAY
+            color = COLOR_MENU_HOVER
 
-        pygame.draw.rect(self.screen, color, rect)
+        pygame.draw.rect(self.screen, color, rect, border_radius=15)
 
-        label = self.font_button.render(text, True, self.WHITE)
+        label = self.font_button.render(text, True, COLOR_WHITE)
         self.screen.blit(label, (
             rect.x + (rect.width - label.get_width()) // 2,
             rect.y + (rect.height - label.get_height()) // 2
         ))
 
-    def render_item(self):
-        self.leave_button = pygame.Rect(50, 50, 100, 100)
-        self.draw_button(self.leave_button, "Quittez")
-        
+    def render_menu(self):
+        self.leave_button = pygame.Rect(WIDTH//2 - 150, HEIGHT - 60, 300, 50)
+        self.draw_button(self.leave_button, "Quitter la partie")
+
+        length = 600
+        largeur = 150
+
+        pygame.draw.polygon(self.screen, COLOR_MENU, [(0, 0), (length, 0), (length-150, largeur), (0, largeur)])
+        pygame.draw.circle(self.screen, COLOR_RED, (75, 75), 50)
+        pygame.draw.circle(self.screen, COLOR_BACKGROUND, (75, 75), 50, 10)
+
+
+        pygame.draw.polygon(self.screen, COLOR_MENU, [(WIDTH, 0), (WIDTH - length, 0), (WIDTH - length + 150, largeur), (WIDTH, largeur)])
+        pygame.draw.circle(self.screen, COLOR_BLUE, (WIDTH - 75, 75), 50)
+        pygame.draw.circle(self.screen, COLOR_BACKGROUND, (WIDTH - 75, 75), 50, 10)
+
+        if self.nb_players >= 3:
+
+            pygame.draw.polygon(self.screen, COLOR_MENU, [(0, HEIGHT), (length, HEIGHT), (length-150, HEIGHT-largeur), (0, HEIGHT-largeur)])
+            pygame.draw.circle(self.screen, COLOR_GREEN, (75, HEIGHT - 75), 50)
+            pygame.draw.circle(self.screen, COLOR_BACKGROUND, (75, HEIGHT - 75), 50, 10)
+            if self.nb_players == 4:
+
+                pygame.draw.polygon(self.screen, COLOR_MENU, [(WIDTH, HEIGHT), (WIDTH - length, HEIGHT), (WIDTH - length + 150, HEIGHT-largeur), (WIDTH, HEIGHT-largeur)])
+                pygame.draw.circle(self.screen, COLOR_YELLOW, (WIDTH - 75, HEIGHT - 75), 50)
+                pygame.draw.circle(self.screen, COLOR_BACKGROUND, (WIDTH - 75, HEIGHT - 75), 50, 10)
+
 
     def render_state(self):
+        length = 620
+        largeur = 160
+        diff = 160
+        pygame.draw.polygon(self.screen, COLOR_TEST, [(0, 0), (length, 0), (length-160, largeur), (0, largeur)])
+        pygame.draw.polygon(self.screen, COLOR_TEST, [(WIDTH, 0), (WIDTH - length, 0), (WIDTH - length + 160, largeur), (WIDTH, largeur)])
+        if self.nb_players >= 3:
+            pygame.draw.polygon(self.screen, COLOR_TEST, [(0, HEIGHT), (length, HEIGHT), (length-160, HEIGHT-largeur), (0, HEIGHT-largeur)])
+            if self.nb_players == 4:
+                pygame.draw.polygon(self.screen, COLOR_TEST, [(WIDTH, HEIGHT), (WIDTH - length, HEIGHT), (WIDTH - length + 160, HEIGHT-largeur), (WIDTH, HEIGHT-largeur)])
+
+        if self.current_player == 0:
+            pygame.draw.polygon(self.screen, COLOR_WHITE, [(0, 0), (length, 0), (length-diff, largeur), (0, largeur)])
+        elif self.current_player == 1:
+            pygame.draw.polygon(self.screen, COLOR_WHITE, [(WIDTH, 0), (WIDTH - length, 0), (WIDTH - length + diff, largeur), (WIDTH, largeur)])
+        elif self.current_player == 2:
+            pygame.draw.polygon(self.screen, COLOR_WHITE, [(0, HEIGHT), (length, HEIGHT), (length-diff, HEIGHT-largeur), (0, HEIGHT-largeur)])
+        elif self.current_player == 3:
+            pygame.draw.polygon(self.screen, COLOR_WHITE, [(WIDTH, HEIGHT), (WIDTH - length, HEIGHT), (WIDTH - length + diff, HEIGHT-largeur), (WIDTH, HEIGHT-largeur)])
         if self.phase == "placement":
-            if self.current_player == 0:
-                self.phasetext = "Placement : Joueur rouge"
-            elif self.current_player == 1:
-                self.phasetext = "Placement : Joueur bleu"
-            elif self.current_player == 2:
-                self.phasetext = "Placement : Joueur vert"
-            elif self.current_player == 3:
-                self.phasetext = "Placement : Joueur jaune"
+            self.phasetext = "Phase de placement"
         elif self.phase == "jeu":
-            if self.current_player == 0:
-                self.phasetext = "Au tour du joueur rouge"
-            elif self.current_player == 1:
-                self.phasetext = "Au tour du joueur bleu"
-            elif self.current_player == 2:
-                self.phasetext = "Au tour du joueur vert"
-            elif self.current_player == 3:
-                self.phasetext = "Au tour du joueur jaune"
+            self.phasetext = "Phase de jeu"
         elif self.phase == "game_end":
             self.phasetext = "Fin du jeu"
-        self.font_title = pygame.font.SysFont("arial", 50)
+        self.font_title = pygame.font.SysFont("Verdana", 50)
 
-        self.state_info = self.font_title.render(str(self.phasetext), True, self.WHITE)
-        self.screen.blit(self.state_info, (200,100))
+        self.state_info = self.font_title.render(str(self.phasetext), True, COLOR_WHITE)
+        self.screen.blit(self.state_info, ((WIDTH - self.state_info.get_width()) // 2, 15))
 
     def draw_pions(self):
 
         color_map = {
-            "red": (200, 50, 50),
-            "blue": (80, 120, 255),
-            "green": (60, 200, 80),
-            "yellow": (230, 220, 70)
+            "red": COLOR_RED,
+            "blue": COLOR_BLUE,
+            "green": COLOR_GREEN,
+            "yellow": COLOR_YELLOW
         }
 
         for p in self.points:
@@ -384,14 +426,14 @@ class Game:
 
     def render(self):
 
-        self.screen.fill((20, 20, 30))
-
+        self.screen.blit(self.background, (0, 0))
+        self.screen.blit(self.board_background, (WIDTH // 2 - 500, HEIGHT // 2 - 500))
         self.draw_edges()
         self.draw_points()
         self.draw_valid_moves()
         self.draw_pions()
-        self.render_item()
         self.render_state()
+        self.render_menu()
 
         pygame.display.flip()
 
@@ -401,10 +443,14 @@ class Game:
 
         while running:
 
-            running = self.handle_events()
+            result = self.handle_events()
+
+            if result == "menu":
+                return "menu"
+
+            running = result
 
             self.update_hover()
-
             self.render()
 
             self.clock.tick(60)
