@@ -82,6 +82,40 @@ class Game:
             (-4, 1): "hole",
             (2, -2): "hole"
         }
+        
+        self.config_lvl2 = {
+            (-1, -2): "hole",
+            (-3, 1): "hole",
+            (-4, 4): "hole",
+            (-2,3): "hole",
+            (1, 2): "hole",
+            (4, 0): "hole",
+            (3, -3): "hole",
+            (3, -1): "hole",
+            (0, -1): "bonus",
+            (0, 4): "bonus",
+            (-3, 0): "bonus",
+            (4, -4): "bonus",
+        }
+        
+        self.config_lvl3 = {
+            (-2, 1): "hole",
+            (4, -2): "hole",
+            (-1, -3): "hole",
+            (-1, 4): "hole",
+            (1, -1): "bonus",
+            (2, -4): "bonus",
+            (-4, 2): "bonus",
+            (1, 3): "bonus",
+        }
+
+        self.config_lvl4= {
+            (0, 0): "hole",
+            (4, 0): "bonus",
+            (-2, 3): "bonus",
+            (2, -3): "bonus",
+            (-4, 0) : "bonus",
+        }
 
         self.apply_config(self.config_lvl1)
 
@@ -126,6 +160,7 @@ class Game:
 
         for p in self.points:
             p.category = config.get((p.q, p.r), "normal")
+        self.current_config = config
 
     def hex_shape(self, radius):
 
@@ -162,6 +197,17 @@ class Game:
         else:
             return y, -x
 
+    def nextboard(self):
+        self.remove_pions()
+        if self.current_config == self.config_lvl1:
+            self.apply_config(self.config_lvl2)
+        elif self.current_config == self.config_lvl2:
+            self.apply_config(self.config_lvl3)
+        elif self.current_config == self.config_lvl3:
+            self.apply_config(self.config_lvl4)
+        else:
+            self.apply_config(self.config_lvl1)
+    
     # Functions disques
 
     def create_disks(self):
@@ -319,10 +365,17 @@ class Game:
         self.hovered.pion = self.selected.pion
         self.selected.pion = None
 
+        destination = self.hovered
+
         self.selected = None
         self.valid_moves = []
 
-        self.end_turn()
+        if destination.category == "bonus":
+            self.disk_drawn_this_turn = False
+            self.current_disk = None
+            self.move_distance = 0
+        else:
+            self.end_turn()
     
     # Functions de vérifications
 
@@ -347,16 +400,64 @@ class Game:
 
         return False
 
+    def all_holes_filled(self):
+
+        for p in self.points:
+            if p.category == "hole" and p.pion is None:
+                return False
+
+        return True
+
+    def remove_pions(self):
+
+        for p in self.points:
+            if p.pion is not None and p.category != "hole":
+                p.pion = None
+
+    def check_pion(self, player):
+
+        for p in self.points:
+            if p.pion == player:
+                return True
+
+        return False
+    
+    def remove_players(self):
+
+        for player in self.players[:]:
+            if not self.check_pion(player):
+                index = self.players.index(player)
+                self.players.remove(player)
+
+                if index <= self.current_player and self.current_player > 0:
+                    self.current_player -= 1
+
+    def check_winner(self):
+
+        if len(self.players) == 1:
+            return self.players[0]
+
+        return None
     # Functions de logique
 
     def pass_turn(self):
 
         self.selected = None
         self.valid_moves = []
-
         self.end_turn()
 
     def end_turn(self):
+
+        if self.all_holes_filled():
+            self.nextboard()
+
+        self.remove_players()
+
+        winner = self.check_winner()
+        if winner:
+            self.phase = "game_end"
+            self.winner = winner
+            return
 
         self.current_player = (self.current_player + 1) % len(self.players)
 
@@ -423,10 +524,17 @@ class Game:
                 color = (120, 120, 120)
                 size = 40
 
+            if p.category == "bonus":
+                size = 35
+                color = (180,180,180)
+
             if p == self.selected:
                 color = (255, 220, 100)
 
             pygame.draw.circle(self.screen, color, (px, py), size)
+
+            if p.category == "bonus":
+                pygame.draw.circle(self.screen, (120, 120, 120), (px, py), size, 5)
 
             if p == self.hovered:
                 pygame.draw.circle(self.screen, COLOR_GRAY, (px, py), size)
@@ -578,7 +686,26 @@ class Game:
         label = font.render(value, True, COLOR_GRAY)
         self.screen.blit(label, (200 - label.get_width() // 2, HEIGHT // 2 - label.get_height() // 2 - 2))
 
-   # Function principales
+    def game_end_render(self):
+        self.screen.fill((0, 0, 0))
+        self.screen.blit(self.background, (0, 0))
+        self.screen.blit(self.board_background, (WIDTH // 2 - 475, HEIGHT // 2 - 475))
+
+        if self.players[0] == "red":
+            winner = " Joueur Rouge "
+        elif self.players[0] == "blue":
+            winner = " Joueur Bleu "
+        elif self.players[0] == "green":
+            winner = " Joueur Vert "
+        elif self.players[0] == "yellow":
+            winner = " Joueur Jaune "
+        text = f"Le{winner}a gagné !"
+        font = pygame.font.SysFont("Verdana", 30)
+        label = font.render(text, True, COLOR_WHITE)
+        self.screen.blit(label, (WIDTH // 2 - label.get_width() // 2, HEIGHT // 2 - 200))
+
+        self.retour_menu = pygame.Rect(WIDTH // 2 - 150, HEIGHT // 2 + 100, 300, 100)
+        self.draw_button(self.retour_menu, "Revenir au menu", color=COLOR_MENU_HOVER, color_hover=COLOR_MENU)
 
     def handle_events(self):
 
@@ -588,7 +715,7 @@ class Game:
                 return False
 
             if event.type == pygame.MOUSEBUTTONDOWN:
-                if self.leave_button.collidepoint(event.pos):
+                if hasattr(self, "leave_button") and self.leave_button.collidepoint(event.pos):
                     return "menu"
                 
                 if hasattr(self, "nextplayer_button") and self.nextplayer_button.collidepoint(event.pos):
@@ -599,6 +726,10 @@ class Game:
                     return True
                 if self.phase == "placement":
                     self.place_pion()
+                    
+                if hasattr(self, "retour_menu") and self.retour_menu.collidepoint(event.pos):
+                    return "menu"
+                
 
                 elif self.phase == "jeu":
 
@@ -613,6 +744,11 @@ class Game:
 
         self.screen.blit(self.background, (0, 0))
         self.screen.blit(self.board_background, (WIDTH // 2 - 475, HEIGHT // 2 - 475))
+        if self.phase == "game_end":
+            pygame.time.wait(100)
+            self.game_end_render()
+            pygame.display.flip()
+            return
         self.draw_edges()
         self.draw_points()
         self.draw_valid_moves()
