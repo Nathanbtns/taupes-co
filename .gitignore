@@ -1,1 +1,6 @@
+<<<<<<< HEAD
 __pycache__
+=======
+__pycache__/
+*.pyc
+>>>>>>> bc8c693 (Changements de plateaux, suppression des pions et fin de jeu (jeu jouable))
