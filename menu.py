@@ -11,6 +11,7 @@ COLOR_MENU_HOVER = (120, 60, 40)
 COLOR_WARMWHITE = (245, 237, 220)
 
 class GameRender:
+    
     def __init__(self):
         pygame.init()
 
@@ -38,13 +39,24 @@ class GameRender:
         self.button_quit = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 + 200, 435, 140)
 
         self.button_next = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 + 200, 435, 140)
-        self.button_return = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 + 350, 435, 140)
+        self.button_return_player = pygame.Rect(self.WIDTH // 2 - 150, self.HEIGHT // 2 + 380, 300, 120)
 
+        self.button_regle = pygame.Rect(self.WIDTH - 300, self.HEIGHT - 200, 200, 100)
+
+        self.button_classique = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 - 50, 435, 140)
+        self.button_personnalise = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 + 100, 435, 140)
+        self.button_return_mode = pygame.Rect(self.WIDTH // 2 - 150, self.HEIGHT // 2 + 350, 300, 120)
 
         self.nb_title = pygame.Rect(self.WIDTH // 2 - 300, self.HEIGHT // 2 - 20, 600, 70)
         self.nb_rect = pygame.Rect(self.WIDTH // 2 - 40, self.HEIGHT // 2 + 80, 80, 80)
         self.nb_add = pygame.Rect(self.WIDTH // 2 + 80, self.HEIGHT // 2 + 80, 80, 80)
         self.nb_sub = pygame.Rect(self.WIDTH // 2 - 160, self.HEIGHT // 2 + 80, 80, 80)
+
+        pygame.mixer.init()
+        pygame.mixer.music.load("assets/musique.mp3")
+        pygame.mixer.music.play(-1)
+
+    # Fonctions graphiques
 
     def shadow(self, screen, image, pos, offset=(4, 10), alpha=250):
         shadow = image.copy()
@@ -75,6 +87,14 @@ class GameRender:
         elif type == "title":
             self.screen.blit(self.button_image_alt, rect)
             self.shadow(self.screen, self.button_image_alt, rect)
+        elif type == "small":
+            self.button_small = pygame.transform.scale(self.button_image, (200, 100))
+            self.screen.blit(self.button_small, rect)
+            self.shadow(self.screen, self.button_small, rect)
+        elif type == "medium":
+            self.button_medium = pygame.transform.scale(self.button_image, (300, 120))
+            self.screen.blit(self.button_medium, rect)
+            self.shadow(self.screen, self.button_medium, rect)
 
         label = self.font_button.render(text, True, COLOR_WARMWHITE)
         self.screen.blit(label, (
@@ -82,12 +102,64 @@ class GameRender:
             rect.y + (rect.height - label.get_height()) // 2
         ))
 
+    # Fonctions menus
+
+    def regles_menu(self):
+        self.screen.blit(self.background, (0, 0))
+        pygame.draw.rect(self.screen, COLOR_MENU, (self.WIDTH // 2 - 500, self.HEIGHT // 2 - 500, 1000, 1000), border_radius=20)
+
+        self.button_regle_return = pygame.Rect(self.WIDTH // 2 - 217, self.HEIGHT // 2 + 300, 435, 140)
+        self.draw_button(self.button_regle_return, "Retour au menu")
+
+        title = "Règles du jeu"
+        self.font_text = pygame.font.SysFont("Verdana", 50)
+        label = self.font_text.render(title, True, COLOR_WARMWHITE)
+        self.screen.blit(label, (self.WIDTH // 2 - label.get_width() // 2, 100))
+        
+        texte="""
+        Phase de pose :
+
+        Les joueurs posent à tour de rôle chacun de leurs pions sur les cases.
+        On ne peut poser qu'au plus un pion par case.
+        Le but pour les joueurs étant de déplacer leurs pions vers les trous du plateau.
+
+        Phase de mouvement :
+
+        Le joueur dont c'est le tour commence par tirer au hasard l'un de ses disques
+        et le retourne afin de voir le numéro inscrit dessus.
+        Ce joueur va maintenant devoir déplacer l'un de ses pions, au choix, 
+        du nombre de cases inscrit sur le disque qu'il vient de retourner
+        Dès que tous les trous d'un plateau sont occupés, 
+        on soulève alors ce plateau ce qui élimine de fait tous les pions n'étant pas dans des trous. 
+        Si un joueur n'a plus de pions après un soulèvement de plateau il est éliminé.
+        On continue ainsi de plateau en plateau, 
+        le vainqueur étant le premier à atteindre le seul trou du plateau inférieur. 
+        Quand un joueur déplace l'un de ses pions vers une case spéciale, 
+        il a le droit à un second déplacement. 
+        """
+
+        for i, line in enumerate(texte.split('\n')):
+            self.font_text = pygame.font.SysFont("Verdana", 20)
+            label = self.font_text.render(line, True, COLOR_WARMWHITE)
+            self.screen.blit(label, (self.WIDTH // 2 - label.get_width() // 2 - 30, 180 + i * 30))
+            
+    def menu_choice_mode(self):
+        self.screen.blit(self.background, (0, 0))
+
+        self.draw_button(self.button_classique, "Mode Classique")
+
+        self.draw_button(self.button_personnalise, "Mode Personnalisé")
+
+        self.draw_button(self.button_return_mode, "Retour", type="medium")
+
     def menu(self):
         self.screen.blit(self.background, (0, 0))
 
         self.draw_button(self.button_new, "Nouvelle partie")
         
         self.draw_button(self.button_quit, "Quitter")
+
+        self.draw_button(self.button_regle, "Règles", type="small")
 
     def player_selection(self):
         self.screen.blit(self.background, (0, 0))
@@ -97,7 +169,9 @@ class GameRender:
         self.draw_button(self.nb_add, "", type="arrow_right")
         self.draw_button(self.nb_sub, "", type="arrow_left")
         self.draw_button(self.button_next, "Lancer le jeu")
-        self.draw_button(self.button_return, "Retour au menu")
+        self.draw_button(self.button_return_player, "Retour", type="medium")
+
+    # Fonctions principales
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -110,25 +184,45 @@ class GameRender:
 
                 if self.state == "MENU":
                     if self.button_new.collidepoint(event.pos):
-                        self.state = "PLAYER"
+                        self.state = "MODE_CHOICE"
 
                     if self.button_quit.collidepoint(event.pos):
                         pygame.quit()
                         sys.exit()
 
-                elif self.state == "PLAYER":
+                    if self.button_regle.collidepoint(event.pos):
+                        self.state = "REGLE"
+                
+                elif self.state == "REGLE":
+                    if hasattr(self, 'button_regle_return') and self.button_regle_return.collidepoint(event.pos):
+                        self.state = "MENU"
+            
+                elif self.state == "MODE_CHOICE":
+                    if hasattr(self, 'button_classique') and self.button_classique.collidepoint(event.pos):
+                        self.state = "PLAYER"
+                        self.game.set_mode = "classique"
 
-                    if self.button_next.collidepoint(event.pos):
-                        self.state = "PLAYING"
+                    elif hasattr(self, 'button_personnalise') and self.button_personnalise.collidepoint(event.pos):
+                        self.state = "PLAYER"
+                        self.game.set_mode = "custom"
 
-                    elif self.button_return.collidepoint(event.pos):
+                    elif hasattr(self, 'button_return_mode') and self.button_return_mode.collidepoint(event.pos):
                         self.state = "MENU"
 
-                    elif self.nb_add.collidepoint(event.pos):
+                elif self.state == "PLAYER":
+
+                    if hasattr(self, 'button_next') and self.button_next.collidepoint(event.pos):
+                        self.state = "PLAYING"
+
+                    elif hasattr(self, 'button_return_player') and self.button_return_player.collidepoint(event.pos):
+                        self.state = "MODE_CHOICE"
+
+                        
+                    elif hasattr(self, 'nb_add') and self.nb_add.collidepoint(event.pos):
                         self.game.nb_players = min(4, self.game.nb_players + 1)
                         self.game.update_players()
 
-                    elif self.nb_sub.collidepoint(event.pos):
+                    elif hasattr(self, 'nb_sub') and self.nb_sub.collidepoint(event.pos):
                         self.game.nb_players = max(2, self.game.nb_players - 1)
                         self.game.update_players()
 
@@ -149,7 +243,10 @@ class GameRender:
 
                 if result == "menu":
                     self.state = "MENU"
-            
+            elif self.state == "REGLE":
+                self.regles_menu()
+            elif self.state == "MODE_CHOICE":
+                self.menu_choice_mode()
             pygame.display.flip()
 
 if __name__ == "__main__":

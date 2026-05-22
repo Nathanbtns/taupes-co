@@ -37,7 +37,6 @@ class Game:
         self.board_background = pygame.image.load("assets/circle.png").convert_alpha()
         self.board_background = pygame.transform.scale(self.board_background, (950, 950))
 
-
         self.center_x = WIDTH // 2
         self.center_y = HEIGHT // 2
 
@@ -61,10 +60,9 @@ class Game:
 
         self.pions_per_player = 10
 
-        self.pions_to_place = {
-            player: self.pions_per_player for player in self.players
-        }
+        self.pions_to_place = {player: self.pions_per_player for player in self.players}
 
+        self.set_mode = "classique"
         self.phase = "placement"
 
         self.config_lvl1 = {
