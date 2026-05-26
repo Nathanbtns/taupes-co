@@ -766,6 +766,7 @@ class Game:
 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if hasattr(self, "leave_button") and self.leave_button.collidepoint(event.pos):
+                    self.__init__()
                     return "menu"
                 
                 if hasattr(self, "nextplayer_button") and self.nextplayer_button.collidepoint(event.pos):
