@@ -51,6 +51,8 @@ class GameRender:
         self.nb_rect = pygame.Rect(self.WIDTH // 2 - 40, self.HEIGHT // 2 + 80, 80, 80)
         self.nb_add = pygame.Rect(self.WIDTH // 2 + 80, self.HEIGHT // 2 + 80, 80, 80)
         self.nb_sub = pygame.Rect(self.WIDTH // 2 - 160, self.HEIGHT // 2 + 80, 80, 80)
+        self.nb_add_board = pygame.Rect(self.WIDTH // 2 + 80, self.HEIGHT // 2 + 80, 80, 80)
+        self.nb_sub_board = pygame.Rect(self.WIDTH // 2 - 160, self.HEIGHT // 2 + 80, 80, 80)
 
         pygame.mixer.init()
         pygame.mixer.music.load("assets/musique.mp3")
@@ -171,6 +173,16 @@ class GameRender:
         self.draw_button(self.button_next, "Lancer le jeu")
         self.draw_button(self.button_return_player, "Retour", type="medium")
 
+    def board_selection(self):
+        self.screen.blit(self.background, (0, 0))
+
+        self.draw_button(self.nb_title, "Nombre de plateaux", type="title")
+        self.draw_button(self.nb_rect, str(self.game.nb_boards), type="number")
+        self.draw_button(self.nb_add_board, "", type="arrow_right")
+        self.draw_button(self.nb_sub_board, "", type="arrow_left")
+        self.draw_button(self.button_next, "Lancer le jeu")
+        self.draw_button(self.button_return_player, "Retour", type="medium")
+
     # Fonctions principales
 
     def handle_events(self):
@@ -212,7 +224,10 @@ class GameRender:
                 elif self.state == "PLAYER":
 
                     if hasattr(self, 'button_next') and self.button_next.collidepoint(event.pos):
-                        self.state = "PLAYING"
+                        if self.game.set_mode == "classique":
+                            self.state = "PLAYING"
+                        else:
+                            self.state = "BOARD_SELECTION"
 
                     elif hasattr(self, 'button_return_player') and self.button_return_player.collidepoint(event.pos):
                         self.state = "MODE_CHOICE"
@@ -225,6 +240,22 @@ class GameRender:
                     elif hasattr(self, 'nb_sub') and self.nb_sub.collidepoint(event.pos):
                         self.game.nb_players = max(2, self.game.nb_players - 1)
                         self.game.update_players()
+                    
+                elif self.state == "BOARD_SELECTION":
+
+                    if hasattr(self, 'nb_add_board') and self.nb_add_board.collidepoint(event.pos):
+                        self.game.nb_boards = min(6, self.game.nb_boards + 1)
+                        self.game.update_boards()
+
+                    elif hasattr(self, 'nb_sub_board') and self.nb_sub_board.collidepoint(event.pos):
+                        self.game.nb_boards = max(3, self.game.nb_boards - 1)
+                        self.game.update_boards()
+
+                    elif hasattr(self, 'button_next') and self.button_next.collidepoint(event.pos):
+                        self.state = "PLAYING"
+                    elif hasattr(self, 'button_return_player') and self.button_return_player.collidepoint(event.pos):
+                        self.state = "PLAYER"
+
 
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
@@ -247,6 +278,8 @@ class GameRender:
                 self.regles_menu()
             elif self.state == "MODE_CHOICE":
                 self.menu_choice_mode()
+            elif self.state == "BOARD_SELECTION":
+                self.board_selection()
             pygame.display.flip()
 
 if __name__ == "__main__":

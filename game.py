@@ -52,6 +52,8 @@ class Game:
         self.point_set = {(p.q, p.r) for p in self.points}
 
         self.nb_players = 2
+        self.nb_boards = 4
+
 
         self.all_players = ["red", "blue", "green", "yellow"]
         self.players = self.all_players[:self.nb_players]
@@ -95,7 +97,19 @@ class Game:
             (-3, 0): "bonus",
             (4, -4): "bonus",
         }
-        
+        self.config_lvl2bis = {
+            (-1, -2): "hole",
+            (4, 4): "hole",
+            (-2,3): "hole",
+            (1, 2): "hole",
+            (4, 0): "hole",
+            (-3, -1): "hole",
+            (0, -1): "bonus",
+            (0, 4): "bonus",
+            (-3, 0): "bonus",
+            (3, -4): "bonus",
+        }
+
         self.config_lvl3 = {
             (-2, 1): "hole",
             (4, -2): "hole",
@@ -104,6 +118,15 @@ class Game:
             (1, -1): "bonus",
             (2, -4): "bonus",
             (-4, 2): "bonus",
+            (1, 3): "bonus",
+        }
+
+        self.config_lvl3bis = {
+            (2, -1): "hole",
+            (-2, -2): "hole",
+            (1, -1): "bonus",
+            (2, -4): "bonus",
+            (2, -3): "bonus",
             (1, 3): "bonus",
         }
 
@@ -130,6 +153,8 @@ class Game:
         self.disk_drawn_this_turn = False
         self.move_distance = 0
 
+        self.tirage_auto = False
+
     def update_players(self):
 
         self.all_players = ["red", "blue", "green", "yellow"]
@@ -151,6 +176,12 @@ class Game:
             player: self.create_disks()
             for player in self.players
         }
+
+    def update_boards(self):
+        if self.nb_boards == 3 and self.set_mode == "custom":
+            self.apply_config(self.config_lvl2)
+        else :
+            self.apply_config(self.config_lvl1)
 
     # Functions grille
 
@@ -197,14 +228,28 @@ class Game:
 
     def nextboard(self):
         self.remove_pions()
-        if self.current_config == self.config_lvl1:
-            self.apply_config(self.config_lvl2)
-        elif self.current_config == self.config_lvl2:
-            self.apply_config(self.config_lvl3)
-        elif self.current_config == self.config_lvl3:
-            self.apply_config(self.config_lvl4)
-        else:
-            self.apply_config(self.config_lvl1)
+        if self.nb_boards == 4:
+            if self.current_config == self.config_lvl1:
+                self.apply_config(self.config_lvl2)
+
+            elif self.current_config == self.config_lvl2:
+                if self.set_mode == "custom" and self.nb_boards == 5:
+                    self.apply_config(self.config_lvl2bis)
+                self.apply_config(self.config_lvl3)
+
+            elif self.current_config == self.config_lvl2bis:
+                self.apply_config(self.config_lvl3)
+                
+            elif self.current_config == self.config_lvl3:
+                if self.set_mode == "custom" and self.nb_boards == 6:
+                    self.apply_config(self.config_lvl3bis)
+                self.apply_config(self.config_lvl4)
+
+            elif self.current_config == self.config_lvl3bis:
+                self.apply_config(self.config_lvl4)
+                
+            else:
+                self.apply_config(self.config_lvl1)
     
     # Functions disques
 
@@ -403,7 +448,6 @@ class Game:
         for p in self.points:
             if p.category == "hole" and p.pion is None:
                 return False
-
         return True
 
     def remove_pions(self):
@@ -445,7 +489,6 @@ class Game:
         self.end_turn()
 
     def end_turn(self):
-
         if self.all_holes_filled():
             self.nextboard()
 
@@ -465,6 +508,9 @@ class Game:
         self.disk_drawn_this_turn = False
         self.current_disk = None
         self.move_distance = 0
+
+        if self.tirage_auto:
+            self.tirage_disk()
 
     # Functions d'affichages
 
@@ -537,9 +583,12 @@ class Game:
             if p == self.hovered:
                 pygame.draw.circle(self.screen, COLOR_GRAY, (px, py), size)
 
-    def draw_button(self, rect, text, color=COLOR_MENU, color_hover=COLOR_MENU_HOVER):
+    def draw_button(self, rect, text, color=COLOR_MENU, color_hover=COLOR_MENU_HOVER, font="default", size=30):
         mouse = pygame.mouse.get_pos()
-        self.font_button = pygame.font.SysFont("Verdana", 30)
+        if font == "default":
+            self.font_button = pygame.font.SysFont("Verdana", size)
+        else:
+            self.font_button = pygame.font.SysFont(font, size)
 
         color = color
         if rect.collidepoint(mouse):
@@ -617,8 +666,11 @@ class Game:
             pygame.draw.rect(self.screen, COLOR_MENU, (-15, HEIGHT//2 - 250, 400, 500), border_radius=15)
             self.draw_disks()
             self.draw_current_disk()
-            self.disk_button = pygame.Rect(50, HEIGHT // 2 - 150, 300, 50)
-            
+            self.disk_button = pygame.Rect(20, HEIGHT // 2 - 150, 350, 50)
+            self.disk_auto_button = pygame.Rect(70, HEIGHT // 2 - 95, 250, 30)
+            self.draw_button(self.disk_auto_button, "Tirage automatique : ✗", color=COLOR_MENU_HOVER, color_hover=COLOR_MENU, font="Segoe UI Symbol", size=20)
+            if self.tirage_auto:
+                self.draw_button(self.disk_auto_button, "Tirage automatique : ✓", color=COLOR_MENU_HOVER, color_hover=COLOR_MENU, font="Segoe UI Symbol", size=20)
             if not self.disk_drawn_this_turn:
                 self.draw_button(self.disk_button, "Tirer un disque", color=COLOR_MENU_HOVER, color_hover=COLOR_MENU)
             else:
@@ -678,11 +730,11 @@ class Game:
         font = pygame.font.SysFont("Verdana", 100)
 
         value = str(self.current_disk["value"])
-        pygame.draw.circle(self.screen, COLOR_MENU_HOVER, (200, HEIGHT // 2), 70)
-        pygame.draw.circle(self.screen, COLOR_GRAY, (200, HEIGHT // 2), 70, 4)
+        pygame.draw.circle(self.screen, COLOR_MENU_HOVER, (200, HEIGHT // 2 + 40), 70)
+        pygame.draw.circle(self.screen, COLOR_GRAY, (200, HEIGHT // 2 + 40), 70, 4)
 
         label = font.render(value, True, COLOR_GRAY)
-        self.screen.blit(label, (200 - label.get_width() // 2, HEIGHT // 2 - label.get_height() // 2 - 2))
+        self.screen.blit(label, (200 - label.get_width() // 2, HEIGHT // 2 + 40 - label.get_height() // 2 - 2))
 
     def game_end_render(self):
         self.screen.fill((0, 0, 0))
@@ -722,6 +774,11 @@ class Game:
                 if hasattr(self, "disk_button") and self.disk_button.collidepoint(event.pos):
                     self.tirage_disk()
                     return True
+                
+                if hasattr(self, "disk_auto_button") and self.disk_auto_button.collidepoint(event.pos):
+                    self.tirage_auto = not self.tirage_auto
+                    return True
+
                 if self.phase == "placement":
                     self.place_pion()
                     
@@ -730,7 +787,6 @@ class Game:
                 
 
                 elif self.phase == "jeu":
-
                     if self.selected is None:
                         self.select_point()
                     else:
